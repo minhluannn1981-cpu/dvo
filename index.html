@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Lịch Trình Cá Nhân</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #020617; } /* slate-950 */
+        
+        /* Custom Scrollbar for Tabs */
+        .scrollbar-hide::-webkit-scrollbar { display: none; }
+        .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+        
+        /* Fade in animation when switching tabs */
+        .fade-in { animation: fadeIn 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="text-slate-200 min-h-screen pb-16 selection:bg-indigo-500/30">
+
+    <div class="max-w-4xl mx-auto pt-8 px-4 sm:px-6">
+        
+        <!-- HEADER -->
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-8 gap-4">
+            <div>
+                <h1 class="text-3xl font-bold text-white tracking-tight">🚀 họk cùng anh </h1>
+                <p class="text-slate-400 text-sm mt-1">Lịch trình kỷ luật - Bứt phá điểm số Toán & Hóa & TSA</p>
+            </div>
+            <button onclick="resetWeek()" class="px-4 py-2 bg-slate-800 hover:bg-rose-500/20 text-slate-300 hover:text-rose-400 border border-slate-700 hover:border-rose-500/50 text-sm font-medium rounded-xl transition-all duration-300 flex items-center gap-2">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                Làm mới tuần
+            </button>
+        </div>
+
+        <!-- STATS DASHBOARD -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+            <!-- Daily Stat -->
+            <div class="bg-slate-900 rounded-2xl p-5 border border-slate-800 shadow-lg">
+                <p class="text-slate-400 text-sm font-medium mb-1">Tiến độ trong ngày</p>
+                <div class="flex items-baseline gap-2">
+                    <p class="text-4xl font-bold text-white" id="todayCompleted">0</p>
+                    <p class="text-slate-500 text-sm">/ 13</p>
+                </div>
+            </div>
+            <!-- Weekly Stat -->
+            <div class="bg-slate-900 rounded-2xl p-5 border border-slate-800 shadow-lg">
+                <p class="text-slate-400 text-sm font-medium mb-1">Hoàn thành cả tuần</p>
+                <div class="flex items-baseline gap-2">
+                    <p class="text-4xl font-bold text-white" id="weekCompleted">0</p>
+                    <p class="text-slate-500 text-sm">/ 91</p>
+                </div>
+            </div>
+            <!-- Progress Bar -->
+            <div class="bg-slate-900 rounded-2xl p-5 border border-slate-800 shadow-lg col-span-2 flex flex-col justify-center">
+                <div class="flex justify-between items-end mb-3">
+                    <p class="text-indigo-400 text-sm font-medium">Tổng phần trăm tuần</p>
+                    <p class="text-3xl font-bold text-white" id="progressPercent">0%</p>
+                </div>
+                <div class="w-full bg-slate-950 rounded-full h-3 border border-slate-800 overflow-hidden">
+                    <div id="progressBar" class="bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 h-full rounded-full transition-all duration-700 ease-out" style="width: 0%"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TABS (DAYS OF WEEK) -->
+        <div class="flex space-x-2 overflow-x-auto pb-2 mb-8 scrollbar-hide" id="tabsContainer">
+            <!-- Tabs rendered by JS -->
+        </div>
+
+        <!-- TIMELINE CONTAINER -->
+        <div class="bg-slate-900 rounded-3xl border border-slate-800 p-4 sm:p-8 shadow-xl">
+            <div id="timelineContainer" class="fade-in">
+                <!-- Timeline items rendered by JS -->
+            </div>
+        </div>
+        
+    </div>
+
+    <script>
+        // Data Structure
+        const daysName = ["Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7", "Chủ Nhật"];
+        
+        // Kế hoạch Hóa thay đổi theo tuần
+        const chemPlan = [
+            "Ôn Hóa 11",
+            "Học Hóa 12",
+            "Ôn Hóa 11",
+            "Học Hóa 12",
+            "Ôn Hóa 11",
+            "Học Hóa 12 + Tổng kết",
+            "Ôn nhẹ hoặc nghỉ nếu cảm thấy cần hồi phục"
+        ];
+
+        // Lịch trình cố định hàng ngày
+        const baseSchedule = [
+            { time: "07:00 - 07:30", type: "routine", subject: "Sinh hoạt", name: "Thức dậy, vệ sinh cá nhân, ăn sáng" },
+            { time: "07:30 - 09:00", type: "study", subject: "Học tập", name: "📘 Học Toán 12/TSA" },
+            { time: "09:00 - 09:20", type: "relax", subject: "Giải lao", name: "Nghỉ giải lao" },
+            { time: "09:20 - 10:50", type: "study_chem", subject: "Học tập", name: "CHEM_PLACEHOLDER" }, // Sẽ được JS thay thế
+            { time: "10:50 - 11:30", type: "relax", subject: "Thư giãn", name: "Thư giãn, xem điện thoại hoặc nghe nhạc" },
+            { time: "11:30 - 13:30", type: "routine", subject: "Sinh hoạt", name: "Ăn trưa và ngủ trưa" },
+            { time: "13:30 - 15:00", type: "study", subject: "Học tập", name: "📝 Làm bài tập Toán/Hóa hoặc học trước chương trình" },
+            { time: "15:00 - 16:00", type: "exercise", subject: "Thể dục", name: "🏃 Thể dục (chạy bộ, cầu lông, đi bộ nhanh...)" },
+            { time: "16:00 - 18:00", type: "relax", subject: "Giải trí", name: "Giải trí, gặp bạn bè, chơi game vừa phải" },
+            { time: "18:00 - 19:00", type: "routine", subject: "Sinh hoạt", name: "Ăn tối" },
+            { time: "19:00 - 20:00", type: "study", subject: "Học tập", name: "📚 Ôn lại bài trong ngày hoặc chữa bài sai" },
+            { time: "20:00 - 22:00", type: "relax", subject: "Giải trí", name: "Giải trí, thư giãn" },
+            { time: "22:30", type: "routine", subject: "Sinh hoạt", name: "Đi ngủ" }
+        ];
+
+        // Styling cho các nhãn (Badges)
+        const badgeColors = {
+            routine: "bg-slate-500/10 text-slate-400 border-slate-500/20",
+            study: "bg-blue-500/10 text-blue-400 border-blue-500/20",
+            study_chem: "bg-purple-500/10 text-purple-400 border-purple-500/20",
+            relax: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20",
+            exercise: "bg-orange-500/10 text-orange-400 border-orange-500/20"
+        };
+
+        let currentDayIndex = 0;
+
+        // Khởi tạo
+        function init() {
+            // Lấy ngày hiện tại (0 là CN, 1 là T2...) và map sang index 0->6
+            const d = new Date().getDay();
+            currentDayIndex = d === 0 ? 6 : d - 1;
+            
+            renderTabs();
+            renderTimeline(currentDayIndex);
+            updateStats();
+        }
+
+        // Chuyển tab ngày
+        function switchTab(index) {
+            currentDayIndex = index;
+            renderTabs();
+            
+            const container = document.getElementById('timelineContainer');
+            // Trigger animation
+            container.classList.remove('fade-in');
+            void container.offsetWidth; // trigger reflow
+            container.classList.add('fade-in');
+            
+            renderTimeline(currentDayIndex);
+            updateStats();
+        }
+
+        // Render thanh Tabs
+        function renderTabs() {
+            const tabsContainer = document.getElementById('tabsContainer');
+            let html = '';
+            daysName.forEach((day, index) => {
+                const isActive = index === currentDayIndex;
+                const activeClass = isActive 
+                    ? "bg-indigo-600 text-white shadow-lg shadow-indigo-500/30 border-indigo-500" 
+                    : "bg-slate-900 text-slate-400 hover:bg-slate-800 hover:text-slate-200 border-slate-800";
+                
+                html += `
+                    <button onclick="switchTab(${index})" class="px-6 py-3 rounded-xl font-medium whitespace-nowrap transition-all duration-200 border ${activeClass}">
+                        ${day}
+                    </button>
+                `;
+            });
+            tabsContainer.innerHTML = html;
+        }
+
+        // Render Lịch trình theo ngày
+        function renderTimeline(dayIndex) {
+            const container = document.getElementById('timelineContainer');
+            let html = '';
+
+            baseSchedule.forEach((task, taskIndex) => {
+                const taskId = `xhn_26_${dayIndex}_${taskIndex}`;
+                const isChecked = localStorage.getItem(taskId) === 'true';
+                
+                // Tùy chỉnh môn Hóa theo kế hoạch tuần
+                let taskName = task.name;
+                if (task.type === "study_chem") {
+                    taskName = `🔬 Hóa: ${chemPlan[dayIndex]}`;
+                }
+
+                const badgeClass = badgeColors[task.type];
+                const isLast = taskIndex === baseSchedule.length - 1;
+                
+                // HTML cho Đường thẳng dọc (không hiện ở item cuối)
+                const lineHtml = isLast ? '' : `<div class="absolute left-3.5 sm:left-[127.5px] top-10 sm:top-0 bottom-[-20px] sm:bottom-0 w-px bg-slate-700/50"></div>`;
+
+                html += `
+                <div class="relative flex flex-col sm:flex-row sm:items-center py-3 group">
+                    <!-- Thời gian (Bên trái PC / Phía trên Mobile) -->
+                    <div class="sm:w-32 flex-shrink-0 text-sm font-semibold text-slate-400 mb-2 sm:mb-0 sm:text-right sm:pr-8 tracking-wide">
+                        ${task.time}
+                    </div>
+                    
+                    <!-- Đồ họa Timeline (Chấm tròn và đường kẻ) -->
+                    ${lineHtml}
+                    <div class="absolute left-[9px] sm:left-[123px] top-[42px] sm:top-1/2 -translate-y-1/2 w-3 h-3 rounded-full ${isChecked ? 'bg-indigo-500 shadow-[0_0_10px_rgba(99,102,241,0.5)]' : 'bg-slate-700'} ring-[6px] ring-slate-900 z-10 transition-colors duration-300" id="dot_${taskId}"></div>
+
+                    <!-- Card Nhiệm vụ -->
+                    <div class="flex-1 pl-10 sm:pl-8">
+                       <label class="block cursor-pointer relative group/card">
+                            <input type="checkbox" class="peer sr-only" id="${taskId}" onchange="updateTask('${taskId}')" ${isChecked ? 'checked' : ''}>
+                            
+                            <!-- Box chứa nội dung -->
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between p-4 sm:p-5 rounded-2xl bg-slate-800/60 border border-slate-700 hover:border-indigo-500/50 hover:bg-slate-800 transition-all duration-300 peer-checked:bg-slate-800/30 peer-checked:border-slate-800/80 gap-3">
+                                
+                                <div class="flex-1">
+                                    <span class="inline-block px-2.5 py-1 rounded-md text-[11px] font-bold uppercase tracking-wider mb-2 border ${badgeClass}">${task.subject}</span>
+                                    <h3 class="text-base sm:text-lg font-medium text-slate-100 transition-all duration-300 peer-checked:text-slate-500 peer-checked:line-through">${taskName}</h3>
+                                </div>
+                                
+                                <!-- Nút Checkbox Custom -->
+                                <div class="flex-shrink-0 self-end sm:self-auto">
+                                    <div class="w-7 h-7 rounded-lg border-2 border-slate-600 bg-slate-800 flex items-center justify-center peer-checked:bg-indigo-500 peer-checked:border-indigo-500 shadow-inner transition-colors duration-300 group-hover/card:border-indigo-400">
+                                        <svg class="w-4 h-4 text-white opacity-0 peer-checked:opacity-100 transition-opacity duration-300 transform scale-50 peer-checked:scale-100" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                                    </div>
+                                </div>
+                                
+                            </div>
+                        </label>
+                    </div>
+                </div>
+                `;
+            });
+
+            container.innerHTML = html;
+        }
+
+        // Xử lý khi click vào checkbox
+        function updateTask(taskId) {
+            const checkbox = document.getElementById(taskId);
+            
+            // Lưu vào bộ nhớ cục bộ
+            localStorage.setItem(taskId, checkbox.checked);
+            
+            // Đổi màu dấu chấm timeline
+            const dot = document.getElementById(`dot_${taskId}`);
+            if(checkbox.checked) {
+                dot.classList.remove('bg-slate-700');
+                dot.classList.add('bg-indigo-500', 'shadow-[0_0_10px_rgba(99,102,241,0.5)]');
+            } else {
+                dot.classList.remove('bg-indigo-500', 'shadow-[0_0_10px_rgba(99,102,241,0.5)]');
+                dot.classList.add('bg-slate-700');
+            }
+            
+            updateStats();
+        }
+
+        // Cập nhật số liệu trên Dashboard
+        function updateStats() {
+            let weekCompleted = 0;
+            let todayCompleted = 0;
+            const totalPerDay = baseSchedule.length;
+            const totalWeek = totalPerDay * 7;
+
+            // Đếm tất cả checkbox của 7 ngày
+            for (let d = 0; d < 7; d++) {
+                for (let t = 0; t < totalPerDay; t++) {
+                    const id = `xhn_26_${d}_${t}`;
+                    if (localStorage.getItem(id) === 'true') {
+                        weekCompleted++;
+                        if (d === currentDayIndex) {
+                            todayCompleted++;
+                        }
+                    }
+                }
+            }
+
+            const percent = totalWeek === 0 ? 0 : Math.round((weekCompleted / totalWeek) * 100);
+
+            // Hiển thị số liệu
+            document.getElementById('todayCompleted').innerText = todayCompleted;
+            document.getElementById('weekCompleted').innerText = weekCompleted;
+            document.getElementById('progressPercent').innerText = percent + '%';
+            document.getElementById('progressBar').style.width = percent + '%';
+        }
+
+        // Xóa trắng tiến độ
+        function resetWeek() {
+            if(confirm("Xác nhận làm mới? Mọi dấu tick trong tuần này sẽ bị xóa.")) {
+                // Xóa toàn bộ key bắt đầu bằng xhn_26_
+                Object.keys(localStorage).forEach(key => {
+                    if (key.startsWith('xhn_26_')) {
+                        localStorage.removeItem(key);
+                    }
+                });
+                renderTimeline(currentDayIndex);
+                updateStats();
+            }
+        }
+
+        // Khởi động script
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
